@@ -72,6 +72,20 @@ export function MappingStep({
     }
   };
 
+  const hasDuplicateTargetFields = () => {
+    const targetFields = mappings
+      .map((m) => m.targetField)
+      .filter((field) => field !== '');
+    return new Set(targetFields).size !== targetFields.length;
+  };
+
+  const isTargetFieldUsed = (targetField: string, currentIndex: number) => {
+    return (
+      targetField !== '' &&
+      mappings.some((m, i) => i !== currentIndex && m.targetField === targetField)
+    );
+  };
+
   return (
     <Flex vertical gap="large">
       <Flex justify="space-between" align="center">
@@ -130,6 +144,15 @@ export function MappingStep({
         </div>
       )}
 
+      {hasDuplicateTargetFields() && (
+        <Alert
+          type="warning"
+          title="Duplicate target fields detected"
+          description="Each target field path must be unique. You cannot map multiple columns to the same destination."
+          showIcon
+        />
+      )}
+
       {!loading && !error && mappings.length > 0 && (
         <Space orientation="vertical" style={{ width: '100%' }} size="middle">
           {mappings.map((mapping, index) => (
@@ -160,6 +183,7 @@ export function MappingStep({
                 <Input
                   placeholder="target.path"
                   value={mapping.targetField}
+                  status={isTargetFieldUsed(mapping.targetField, index) ? 'warning' : undefined}
                   onChange={(e) =>
                     updateMapping(index, 'targetField', e.target.value)
                   }
@@ -190,7 +214,8 @@ export function MappingStep({
             loading ||
             !!error ||
             mappings.length === 0 ||
-            mappings.some((m) => !m.sourceColumn || !m.targetField)
+            mappings.some((m) => !m.sourceColumn || !m.targetField) ||
+            hasDuplicateTargetFields()
           }
         >
           Preview
